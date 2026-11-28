@@ -42,6 +42,7 @@ pairs:
 
 signals:
   zscore_window_grid: [20, 25, 30]   # chosen on IS only
+  zscore_window: 30           # frozen M3 choice (notebooks/03_signals.ipynb); OOS never re-picks it
   entry: 2.0
   exit: 0.2
   stop: 4.0

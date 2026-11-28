@@ -25,7 +25,7 @@ class OLSHedge:
         self.beta: float | None = None
         self.r_squared: float | None = None
 
-    def fit(self, a: pd.Series, b: pd.Series) -> "OLSHedge":
+    def fit(self, a: pd.Series, b: pd.Series) -> OLSHedge:
         a, b = a.align(b, join="inner")
         model = sm.OLS(a.to_numpy(), sm.add_constant(b.to_numpy())).fit()
         self.alpha, self.beta = float(model.params[0]), float(model.params[1])

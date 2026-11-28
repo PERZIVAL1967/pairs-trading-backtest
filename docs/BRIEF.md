@@ -1,7 +1,7 @@
 # Dev brief — Pairs Trading: statistical arbitrage backtest
 
 Assignment from К.А. Гореликов (finance). Original task text: [`TASK.md`](TASK.md).
-Brief written 2026-11-28. Status: **M0–M2 done** (env, data, pair search). Next: M3 signals.
+Brief written 2026-11-28. Status: **M0–M3 done** (env, data, pair search, signals). Next: M4 backtester.
 
 ---
 
@@ -73,7 +73,7 @@ honest, correct backtest, not for a pretty equity curve.
 | D4 | Dates | 2022-11-28 → 2026-11-27. IS = first 2.5 y (to ~2025-05-28), OOS = last 1.5 y | "Last 4 years" from today |
 | D5 | Cointegration test | **Engle–Granger** (`statsmodels.tsa.stattools.coint`) on every pair **in both orderings**, keep the lower p; Johansen run as a cross-check on the top 3 | EG is asymmetric (A on B ≠ B on A); Johansen confirms |
 | D6 | β | OLS of A on B (with intercept) on IS, **frozen** for OOS | Task's base case; Kalman is the bonus |
-| D7 | Window N | Choose N ∈ {20, 25, 30} by IS performance; rolling stats warm up on the last N IS days so OOS day 1 has a z | Stays within task range, no OOS peeking |
+| D7 | Window N | ✅ **N = 30** (M3). Chosen from {20, 25, 30} by mean IS Sharpe of a cost-aware proxy, one N for all pairs, frozen in `config.yaml`; rolling stats warm up on the last N IS days so OOS day 1 has a z | Stays within task range, no OOS peeking |
 | D8 | Execution price | Next day's close (t+1) | Avoids look-ahead; adjusted-close data has no clean open |
 | D9 | Exit rule | Close when z crosses 0 **or** enters ±0.2 (whichever first) | Task allows either; ±0.2 band catches near-misses |
 | D10 | After stop-loss | No re-entry until \|z\| falls back below 2 | Otherwise we re-enter the same blown-up trade next day |
@@ -84,6 +84,8 @@ honest, correct backtest, not for a pretty equity curve.
 | D15 | VaR/CVaR | Historical, 95%, 1-day, on daily portfolio returns (parametric shown alongside) | Simplest defensible method |
 | D16 | Kalman (bonus) | State = [β, α] as random walk; observation A_t = β_t B_t + α_t + ε; trade the **standardised innovation** e_t / √Q_t as z (Chan's approach); δ chosen on IS | Hand-written in numpy, ~40 lines |
 | D17 | Language | Code + comments in English; final report in **Russian** | Teacher writes in Russian |
+| D18 | Overlapping legs | ✅ Keep the **literal top-3** (STT in two pairs); the overlap is named in the report | Task says top-3 by p; GS/BNY alternative fails Johansen |
+| D19 | Entry edge cases | Enter only when 2 ≤ \|z\| < 4 (no entry already past the stop); OOS state machine starts **flat** on OOS day 1, z warmed up on the last N−1 IS days | Avoids instant stop-outs; no position carried over from IS |
 
 ---
 
@@ -145,10 +147,10 @@ flowchart TD
     CFG["Config<br/><small>config.yaml · M0</small>"]:::done
     RUN["Pipeline runner<br/><small>run.py · M5</small>"]:::todo
     DL["DataLoader<br/><small>data.py · M1</small>"]:::done
-    PF["PairFinder<br/><small>pair_finder.py · M2</small>"]:::todo
-    OLS["OLSHedge<br/><small>hedge.py · M2</small>"]:::todo
+    PF["PairFinder<br/><small>pair_finder.py · M2</small>"]:::done
+    OLS["OLSHedge<br/><small>hedge.py · M2</small>"]:::done
     KAL["KalmanHedge<br/><small>hedge.py · M6 bonus</small>"]:::bonus
-    SIG["SignalGenerator<br/><small>signals.py · M3</small>"]:::todo
+    SIG["SignalGenerator<br/><small>signals.py · M3</small>"]:::done
     BT["Backtester + CostModel<br/><small>backtester.py · M4</small>"]:::todo
     RM["RiskMetrics<br/><small>metrics.py · M5</small>"]:::todo
     PL["Charts<br/><small>plots.py · M5</small>"]:::todo
@@ -241,9 +243,25 @@ Each milestone = its own commit (or PR), tests green before moving on.
 
 - 120 pairs tested; 10 have raw p < 0.05 vs ~6 expected by chance; **0 survive Benjamini–Hochberg or Bonferroni**. Raw-p rule applied as the task says; the weakness is reported, not hidden.
 - Half-lives 14–17 days fit the 20–30-day z-score window.
-- STT appears in pairs 2 and 3 — two bets share a leg. `pairs.unique_tickers: true` would swap HBAN/STT for GS/BNY (which fails Johansen). **D18 (pending): keep the literal top-3.**
+- STT appears in pairs 2 and 3 — two bets share a leg. `pairs.unique_tickers: true` would swap HBAN/STT for GS/BNY (which fails Johansen). **D18 decided: keep the literal top-3.**
 - Sector fallback (D1) not triggered — ≥ 3 pairs pass.
 - Full table: `reports/pairs_in_sample.csv`; notebook `notebooks/02_pairs.ipynb`.
+
+## 7b. M3 results (In-Sample)
+
+Window choice — Sharpe of the quick cost-aware proxy (`signals.proxy_returns`), In-Sample:
+
+| Pair | N = 20 | N = 25 | N = 30 |
+|---|---|---|---|
+| TFC/CFG | 0.42 | 0.52 | **1.15** |
+| MTB/STT | 1.34 | 1.45 | **1.54** |
+| HBAN/STT | 0.49 | **0.84** | 0.57 |
+| **Mean** | 0.75 | 0.94 | **1.09** |
+
+- **N = 30** chosen (D7). At N = 30: 18 / 20 / 12 closed round trips, median 8 / 9 / 16 trading days, **0 stop-losses**.
+- These numbers are on the formation period, so they're optimistic by construction. They rank N, nothing more.
+- Exit happens on crossing 0 as well as inside ±0.2: several exits land at z far beyond 0 (e.g. TFC/CFG 2023-07-20, z +2.84 → −3.93 in a day). That's correct per D9, and the very next day it's a fresh long entry.
+- Files: `notebooks/03_signals.ipynb`, `reports/window_choice_in_sample.csv`, `reports/figures/03_zscore_signals_in_sample.png`.
 
 ## 8. Open questions for you
 

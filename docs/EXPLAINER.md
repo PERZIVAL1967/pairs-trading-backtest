@@ -246,6 +246,36 @@ Suppose the gap keeps widening instead: TFC has bad news and rises vs CFG until 
 The stop-loss closes the trade so a broken pair can't lose unlimited money. After a stop we
 don't jump straight back in; we wait until Z calms below 2 (our rule D10).
 
+### How the code applies the rules every evening (M3)
+
+`signals.py` is a tiny robot that wakes up after each close, looks at today's Z and at
+what it's currently holding, and writes down what it *wants* to hold tomorrow:
+
+| Holding now | Today's Z | Robot writes down |
+|---|---|---|
+| nothing | between +2 and +4 | "short the spread tomorrow" |
+| nothing | between −2 and −4 | "long the spread tomorrow" |
+| nothing | beyond ±4 | nothing: that's already stop territory, wait |
+| short spread | ≤ +0.2 (came back, or shot through 0) | "close tomorrow" (profit) |
+| short spread | ≥ +4 | "close tomorrow" (stop-loss) and start a **cool-down** |
+| long spread | ≥ −0.2 / ≤ −4 | mirror image |
+| nothing, in cool-down | anything with \|Z\| ≥ 2 | nothing, until \|Z\| drops below 2 |
+
+Why a robot that only *writes down* wishes: the backtester (M4) carries them out at the
+**next** day's close. We learned today's Z only from today's closing prices, so we can't
+have traded at those same prices.
+
+**Choosing the window N.** The task allows 20–30 days. We tried 20, 25 and 30 on the study
+period only and kept the one with the best average Sharpe: **N = 30**. One N for all three
+pairs, because letting each pick its own is just more room to fit luck. It's now frozen in
+`config.yaml`; the exam period is not allowed to change it. A nice sanity check: our pairs'
+half-lives are 14–17 days, and a window about twice the half-life sees roughly a full
+"stretch and snap back" cycle.
+
+What it found on In-Sample (study period): 12–20 round trips per pair over 2.5 years,
+typically 1–3 weeks each, and no stop-losses at N = 30. That's flattering on purpose:
+these are the same days the pairs were picked on. The exam period decides.
+
 ---
 
 ## 6. Backtesting: replaying history honestly
@@ -342,7 +372,7 @@ it helps, so either answer is a result.
 | Prices, adjusted close, IS/OOS split | `data.py` (`DataLoader`) | M1 ✅ |
 | Engle–Granger, Johansen, p-values, multiple testing | `pair_finder.py` (`PairFinder`) | M2 ✅ |
 | β, spread, half-life | `hedge.py` (`OLSHedge`) | M2 ✅ |
-| Z-score, rolling window, ±2 / 0 / ±4 rules | `signals.py` | M3 |
+| Z-score, rolling window, ±2 / 0 / ±4 rules, choosing N | `signals.py` (`SignalGenerator`) | M3 ✅ |
 | Daily replay, t→t+1, commission, slippage, borrow | `backtester.py` | M4 |
 | CAGR, Sharpe, Sortino, drawdown, VaR, CVaR, win rate, profit factor | `metrics.py` (`RiskMetrics`) | M5 |
 | Equity vs XLF, underwater, z-score chart | `plots.py` | M5 |

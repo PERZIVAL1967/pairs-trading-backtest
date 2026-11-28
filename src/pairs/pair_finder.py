@@ -25,8 +25,8 @@ report can say honestly how much of the evidence survives the correction.
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
 import warnings
+from dataclasses import asdict, dataclass
 from itertools import combinations
 
 import numpy as np

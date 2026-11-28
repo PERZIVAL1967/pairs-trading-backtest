@@ -20,4 +20,4 @@ pip install -r requirements.txt   # also installs src/pairs in editable mode
 pytest
 ```
 
-Status: M1 done — data frozen in `data/raw/prices.csv`; see `notebooks/01_data.ipynb`. Refresh with `python -m pairs.data --refresh`.
+Status: **M3 done** — data frozen (`notebooks/01_data.ipynb`), top-3 pairs found on In-Sample (`02_pairs.ipynb`), signals built and window N = 30 chosen on In-Sample (`03_signals.ipynb`). Next: M4 backtester. Refresh data with `python -m pairs.data --refresh`.

@@ -1,0 +1,217 @@
+# Dev brief — Pairs Trading: statistical arbitrage backtest
+
+Assignment from К.А. Гореликов (finance). Original task text: [`TASK.md`](TASK.md).
+Brief written 2026-11-28. Status: **planning, no code yet.**
+
+---
+
+## 1. What we are building, in one paragraph
+
+A Python package that (1) downloads 4 years of adjusted daily closes for 15–20
+stocks from one sector, (2) on the first 2.5 years finds the 3 most cointegrated
+pairs and their hedge ratios β, (3) turns each pair's spread into a rolling
+z-score and trades it with fixed ±2 / 0.2 / ±4 rules, (4) replays the last 1.5
+years day by day with $100,000, commissions, slippage and short-borrow cost,
+and (5) reports CAGR, Sharpe, Sortino, max drawdown, VaR/CVaR, win rate and
+profit factor, with three charts. Bonus: a Kalman filter for a time-varying β.
+
+No backtesting frameworks (no backtrader, vectorbt, zipline, bt) — only
+numpy, pandas, statsmodels, scipy (+ matplotlib for charts, yfinance for data).
+
+---
+
+## 2. Backtesting, demystified
+
+A backtest is a **simulation of a bank account over historical days**. Each day
+we know only what was knowable that evening, decide what to hold tomorrow, and
+book the cash consequences. That's all. Everything below exists to keep that
+simulation honest.
+
+### The daily loop (what `Backtester.run()` will do)
+
+```
+for each trading day t in Out-of-Sample:
+    1. mark-to-market: value every open position at today's close
+    2. charge today's short-borrow cost on the short leg's notional
+    3. execute orders decided YESTERDAY at today's price (+ slippage, + commission)
+    4. compute today's z-score from data up to and including today's close
+    5. decide tomorrow's orders (enter / exit / stop / hold)
+    6. record equity, cash, positions, z
+```
+
+Step 3 before step 5 is the single most important line in the project: a signal
+seen at the close of day t is filled on day t+1. Filling at the same close you
+used to compute the signal is **look-ahead bias** — the most common way student
+backtests produce fantasy Sharpe ratios.
+
+### The five ways backtests lie, and our defence for each
+
+| Trap | What it looks like | Our defence |
+|---|---|---|
+| Look-ahead bias | Signal and fill on the same price | t → t+1 execution; unit test that shifts data and checks no future value is read |
+| Data snooping / leakage | Choosing pairs, β or window N using OOS data | Pairs, β, N chosen on IS only; OOS is touched once, at the end |
+| Multiple testing | 171 pair tests at 5% → ~8–9 "cointegrated" pairs by pure chance | Report Bonferroni/Benjamini–Hochberg-adjusted p-values beside raw ones; discuss in report |
+| Survivorship bias | Universe chosen from companies that still exist today | Acknowledge in report (e.g. SVB failed in 2023 inside our IS window) |
+| Frictionless fantasy | Ignoring costs | Commission, slippage, borrow charged per the task; report gross vs net |
+
+Research context: the classic study (Gatev, Goetzmann & Rouwenhorst, RFS 2006)
+found ~11% annual excess returns over 1962–2002; Krauss's 2017 survey notes that
+after trading costs the baseline method becomes largely unprofitable, and recent
+OOS studies show cointegration often breaks after formation. **So a flat or
+negative OOS result is a legitimate finding**, not a bug — the grade is for an
+honest, correct backtest, not for a pretty equity curve.
+
+---
+
+## 3. Key decisions (proposed — confirm or change)
+
+| # | Decision | Proposal | Why |
+|---|---|---|---|
+| D1 | Sector | **US large banks**, 19 tickers: JPM BAC C WFC GS MS USB PNC TFC SCHW BK STT COF MTB FITB HBAN RF KEY CFG | Strong shared driver (rates, credit cycle), very liquid, cheap to borrow. Alt: US energy (XOM CVX COP EOG OXY DVN …, benchmark XLE) |
+| D2 | Benchmark | **XLF** buy-and-hold scaled to $100k (plus SPY as second line) | Sector ETF matches universe |
+| D3 | Data source | **yfinance**, `auto_adjust=True` (Close = adjusted close), cached to `data/raw/prices.csv` and committed | Free, reproducible; the cached file freezes the dataset so the teacher sees identical numbers |
+| D4 | Dates | 2022-11-28 → 2026-11-27. IS = first 2.5 y (to ~2025-05-28), OOS = last 1.5 y | "Last 4 years" from today |
+| D5 | Cointegration test | **Engle–Granger** (`statsmodels.tsa.stattools.coint`) on every pair **in both orderings**, keep the lower p; Johansen run as a cross-check on the top 3 | EG is asymmetric (A on B ≠ B on A); Johansen confirms |
+| D6 | β | OLS of A on B (with intercept) on IS, **frozen** for OOS | Task's base case; Kalman is the bonus |
+| D7 | Window N | Choose N ∈ {20, 25, 30} by IS performance; rolling stats warm up on the last N IS days so OOS day 1 has a z | Stays within task range, no OOS peeking |
+| D8 | Execution price | Next day's close (t+1) | Avoids look-ahead; adjusted-close data has no clean open |
+| D9 | Exit rule | Close when z crosses 0 **or** enters ±0.2 (whichever first) | Task allows either; ±0.2 band catches near-misses |
+| D10 | After stop-loss | No re-entry until \|z\| falls back below 2 | Otherwise we re-enter the same blown-up trade next day |
+| D11 | Capital allocation | $100k split equally, $33,333 per pair; at entry, size so gross notional of both legs = pair capital (1× gross, no leverage); shares held fixed until exit | Simple, dollar-neutral-ish, auditable |
+| D12 | Costs | Commission 0.05% × leg notional on every fill; slippage 0.02% moves each fill price against us; borrow 1.5% / 252 × short notional each trading day | Direct reading of the task |
+| D13 | Idle cash | Earns 0% | Conservative, stated as assumption |
+| D14 | Sharpe/Sortino | Daily returns, annualised ×√252, risk-free = 0 (also show with 3-m T-bill as sensitivity) | Standard; stated explicitly |
+| D15 | VaR/CVaR | Historical, 95%, 1-day, on daily portfolio returns (parametric shown alongside) | Simplest defensible method |
+| D16 | Kalman (bonus) | State = [β, α] as random walk; observation A_t = β_t B_t + α_t + ε; trade the **standardised innovation** e_t / √Q_t as z (Chan's approach); δ chosen on IS | Hand-written in numpy, ~40 lines |
+| D17 | Language | Code + comments in English; final report in **Russian** | Teacher writes in Russian |
+
+---
+
+## 4. Dev stack
+
+| Layer | Choice | Note |
+|---|---|---|
+| Language | **Python 3.13** (already installed) | |
+| Env | `python3 -m venv .venv` + `requirements.txt` | No conda/uv needed |
+| Core | numpy, pandas, scipy, **statsmodels** | statsmodels not yet installed |
+| Data | **yfinance** | not yet installed |
+| Charts | matplotlib | installed |
+| Tests | pytest | installed |
+| Lint/format | ruff | optional, keeps code tidy |
+| Analysis/report | Jupyter (VS Code notebooks) | `notebooks/` for exploration; final figures exported to `reports/figures/` |
+| VCS | git + GitHub (private repo, `gh` CLI already logged in) | |
+
+### Other apps
+
+- **VS Code** (or any editor) with the Python + Jupyter extensions — main workspace.
+- **TradingView — optional, not required.** Useful only as a visual sanity
+  check: a free account lets you plot a spread expression like `JPM-1.3*BAC`
+  to eyeball whether our computed spread looks right. It cannot run this
+  backtest (Pine Script isn't Python, and the task bans frameworks anyway).
+- **GitHub web** — to view the repo / share with teammates or the teacher.
+- Nothing paid. No broker account. No Bloomberg.
+
+---
+
+## 5. Architecture
+
+```
+Pairs_Trading/
+├── config.yaml                # tickers, dates, thresholds, costs — every number lives here
+├── requirements.txt
+├── src/pairs/
+│   ├── data.py                # DataLoader: download, cache, clean, IS/OOS split
+│   ├── pair_finder.py         # PairFinder: EG test all combos, rank, adjust p, Johansen check
+│   ├── hedge.py               # OLSHedge, KalmanHedge — same interface: fit(IS) → beta series
+│   ├── signals.py             # SignalGenerator: spread, rolling z, state machine → target positions
+│   ├── backtester.py          # Backtester: daily loop, fills, costs, borrow, trade log, equity
+│   ├── metrics.py             # RiskMetrics: CAGR, Sharpe, Sortino, MDD+duration, VaR/CVaR, WR, PF
+│   └── plots.py               # equity vs benchmark, underwater, z-score with entries/exits
+├── run.py                     # one command: data → pairs → signals → backtest → report → figures
+├── tests/                     # pytest on synthetic data with known answers
+├── notebooks/                 # exploration + final walkthrough
+├── data/raw/prices.csv        # frozen dataset (committed)
+├── reports/                   # metrics tables, figures, final report
+└── docs/                      # BRIEF.md, TASK.md, assumptions log
+```
+
+### Data flow
+
+```
+DataLoader ──prices──► PairFinder ──top-3 pairs──► Hedge(OLS|Kalman) ──β──► SignalGenerator
+                                                                              │ target positions
+benchmark prices ──────────────────────────────┐                              ▼
+                                               └──► RiskMetrics ◄──equity── Backtester ──► plots / report
+```
+
+### Class contracts (sketch)
+
+```python
+class PairFinder:
+    def __init__(self, prices_is: pd.DataFrame, alpha=0.05): ...
+    def test_all(self) -> pd.DataFrame          # every pair: p_value, p_adj, beta, half_life
+    def top_pairs(self, k=3) -> list[Pair]      # p < alpha, lowest p, no ticker reused (optional)
+
+class SignalGenerator:
+    def __init__(self, entry=2.0, exit=0.2, stop=4.0, window=25): ...
+    def zscore(self, spread) -> pd.Series
+    def positions(self, z) -> pd.Series         # +1 long spread, -1 short spread, 0 flat
+
+class Backtester:
+    def __init__(self, prices, pairs, signals, capital=100_000, costs: CostModel): ...
+    def run(self) -> BacktestResult             # equity, daily returns, trade log, per-pair P&L
+
+class RiskMetrics:
+    def __init__(self, returns, equity, trades, periods=252): ...
+    def summary(self) -> pd.Series              # all Stage-5 metrics in one table
+```
+
+`Hedge` and `SignalGenerator` are pure functions of past data, which is what
+lets us unit-test "no look-ahead": feed data up to day t, then up to day t+5,
+and the value at t must not change.
+
+---
+
+## 6. Testing strategy (how we'll know the backtest is right)
+
+1. **Synthetic cointegrated pair** — generate B as a random walk, A = 1.5·B + stationary noise. PairFinder must find it, β ≈ 1.5.
+2. **Synthetic non-cointegrated pair** — two independent random walks; p-value should usually be > 0.05.
+3. **Hand-computed trade** — a 10-day toy series where we compute one round-trip's P&L, commission, slippage and borrow on paper; Backtester must match to the cent.
+4. **Zero-cost sanity** — with all costs = 0, net P&L = gross P&L.
+5. **No-look-ahead test** — as described in §5.
+6. **Metric checks** — MDD on a known equity path; VaR on a known return array vs `np.percentile`.
+
+---
+
+## 7. Task breakdown / milestones
+
+| M | Deliverable | Tasks | Est. |
+|---|---|---|---|
+| M0 | Repo & env | venv, requirements, config.yaml, CI-less pytest run | 0.5 d |
+| M1 | Data (Stage 1) | DataLoader, download + cache, missing-data check, IS/OOS split, price chart | 0.5 d |
+| M2 | Pairs (Stage 2) | PairFinder, EG both orderings, p-adjust, Johansen cross-check, OLS β, half-life; table of all pairs | 1 d |
+| M3 | Signals (Stage 3) | spread, rolling z, state machine incl. stop & cooldown; choose N on IS | 1 d |
+| M4 | Backtester (Stage 4) | daily loop, fills, CostModel, borrow, trade log; tests 3–5 | 1.5 d |
+| M5 | Metrics & charts (Stage 5) | RiskMetrics + 3 plots + summary table; tests 6 | 1 d |
+| M6 | Bonus: Kalman | KalmanHedge, δ on IS, OLS vs Kalman comparison table | 1 d |
+| M7 | Report | Russian write-up: method, assumptions (§3), results, limitations, conclusions | 1 d |
+
+Each milestone = its own commit (or PR), tests green before moving on.
+
+---
+
+## 8. Open questions for you
+
+1. Sector: banks (proposed) or energy / something else?
+2. Is this solo or a group project? (affects repo collaborators)
+3. Deadline and submission format — code + PDF report? notebook? presentation?
+4. Should the repo stay private, or will the teacher need access?
+
+## Sources
+
+- Gatev, Goetzmann, Rouwenhorst (2006), *Pairs Trading: Performance of a Relative-Value Arbitrage Rule*, RFS 19(3) — https://nber.org/papers/w7032
+- Krauss (2017), *Statistical Arbitrage Pairs Trading Strategies: Review and Outlook*, J. Econ. Surveys 31(2) — https://ideas.repec.org/p/zbw/iwqwdp/092015.html
+- Palomar, *Portfolio Optimization*, §15.6 Kalman pairs trading — https://bookdown.org/palomar/portfoliooptimizationbook/15.6-kalman-pairs-trading.html
+- RobotWealth, Kalman filter pairs trading (Chan's innovation-based signal) — https://robotwealth.com/kalman-filter-pairs-trading-r/
+- *From Cointegration to Out-of-Sample Failure: PEP-KO case study* — https://arxiv.org/pdf/2609.35359
+- QuantRocket, *Is pairs trading still viable?* (OOS decay) — https://quantrocket.com/blog/pairs-trading-still-viable

@@ -37,6 +37,7 @@ pairs:
   test: engle_granger         # both orderings, keep the lower p
   max_p_value: 0.05           # strict
   top_k: 3
+  unique_tickers: false       # true = no stock in two pairs (looser reading of "top-3")
   hedge: ols                  # ols | kalman (bonus)
 
 signals:

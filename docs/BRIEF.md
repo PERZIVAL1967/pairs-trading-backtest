@@ -1,7 +1,7 @@
 # Dev brief — Pairs Trading: statistical arbitrage backtest
 
 Assignment from К.А. Гореликов (finance). Original task text: [`TASK.md`](TASK.md).
-Brief written 2026-11-28. Status: **M0–M1 done** (env, data). Next: M2 pair search.
+Brief written 2026-11-28. Status: **M0–M2 done** (env, data, pair search). Next: M3 signals.
 
 ---
 
@@ -135,13 +135,43 @@ Pairs_Trading/
 └── docs/                      # BRIEF.md, TASK.md, assumptions log
 ```
 
-### Data flow
+### Module map — which milestone builds what
 
-```
-DataLoader ──prices──► PairFinder ──top-3 pairs──► Hedge(OLS|Kalman) ──β──► SignalGenerator
-                                                                              │ target positions
-benchmark prices ──────────────────────────────┐                              ▼
-                                               └──► RiskMetrics ◄──equity── Backtester ──► plots / report
+Teal = done · grey = to build · dashed = bonus path. `run.py` drives the whole chain;
+`config.yaml` feeds every module. Each module ships with its own `tests/test_*.py` in the same milestone.
+
+```mermaid
+flowchart TD
+    CFG["Config<br/><small>config.yaml · M0</small>"]:::done
+    RUN["Pipeline runner<br/><small>run.py · M5</small>"]:::todo
+    DL["DataLoader<br/><small>data.py · M1</small>"]:::done
+    PF["PairFinder<br/><small>pair_finder.py · M2</small>"]:::todo
+    OLS["OLSHedge<br/><small>hedge.py · M2</small>"]:::todo
+    KAL["KalmanHedge<br/><small>hedge.py · M6 bonus</small>"]:::bonus
+    SIG["SignalGenerator<br/><small>signals.py · M3</small>"]:::todo
+    BT["Backtester + CostModel<br/><small>backtester.py · M4</small>"]:::todo
+    RM["RiskMetrics<br/><small>metrics.py · M5</small>"]:::todo
+    PL["Charts<br/><small>plots.py · M5</small>"]:::todo
+    REP["Final report (RU)<br/><small>reports/ · M7</small>"]:::todo
+
+    CFG --> DL
+    DL -- "In-Sample prices" --> PF
+    PF -- "top-3 pairs" --> OLS
+    PF -.-> KAL
+    OLS -- "β, spread" --> SIG
+    KAL -.-> SIG
+    SIG -- "target positions" --> BT
+    DL -- "Out-of-Sample prices" --> BT
+    BT -- "equity, trades" --> RM
+    BT --> PL
+    DL -- "benchmark XLF" --> RM
+    RM --> REP
+    PL --> REP
+    RUN ~~~ DL
+
+    classDef done fill:#E1F5EE,stroke:#0F6E56,color:#085041
+    classDef todo fill:#F1EFE8,stroke:#5F5E5A,color:#444441
+    classDef bonus fill:#F1EFE8,stroke:#5F5E5A,color:#444441,stroke-dasharray: 5 4
 ```
 
 ### Class contracts (sketch)
@@ -199,6 +229,21 @@ and the value at t must not change.
 Each milestone = its own commit (or PR), tests green before moving on.
 
 ---
+
+## 7a. M2 results (In-Sample, 2022-11-28 → 2025-05-27)
+
+| Rank | Pair (Spread = A − β·B) | EG p | β | Half-life | Johansen 95% |
+|---|---|---|---|---|---|
+| 1 | TFC / CFG | 0.0067 | 0.859 | 14.1 d | pass |
+| 2 | MTB / STT | 0.0076 | 2.430 | 14.1 d | pass |
+| 3 | HBAN / STT | 0.0145 | 0.192 | 17.2 d | pass |
+| (alt) | GS / BNY | 0.0257 | 6.620 | 18.2 d | fail |
+
+- 120 pairs tested; 10 have raw p < 0.05 vs ~6 expected by chance; **0 survive Benjamini–Hochberg or Bonferroni**. Raw-p rule applied as the task says; the weakness is reported, not hidden.
+- Half-lives 14–17 days fit the 20–30-day z-score window.
+- STT appears in pairs 2 and 3 — two bets share a leg. `pairs.unique_tickers: true` would swap HBAN/STT for GS/BNY (which fails Johansen). **D18 (pending): keep the literal top-3.**
+- Sector fallback (D1) not triggered — ≥ 3 pairs pass.
+- Full table: `reports/pairs_in_sample.csv`; notebook `notebooks/02_pairs.ipynb`.
 
 ## 8. Open questions for you
 

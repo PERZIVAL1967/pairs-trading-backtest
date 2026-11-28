@@ -203,9 +203,9 @@ Each milestone = its own commit (or PR), tests green before moving on.
 ## 8. Open questions for you
 
 1. Sector: banks (proposed) or energy / something else?
-2. Is this solo or a group project? (affects repo collaborators)
+2. ~~Solo or group?~~ **Solo** — an extra personal project offered by the teacher.
 3. Deadline and submission format — code + PDF report? notebook? presentation?
-4. Should the repo stay private, or will the teacher need access?
+4. ~~Repo visibility?~~ **Private while in progress; made public when finished, and the link is sent to the teacher.** So the README must stand on its own for an outside reader.
 
 ## Sources
 

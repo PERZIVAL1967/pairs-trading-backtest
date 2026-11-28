@@ -1,0 +1,8 @@
+design,delta,final_$,sharpe,trades,median_days
+A  innovation e/sqrt(Q),1e-05,101657,0.27,9,8.0
+A  innovation e/sqrt(Q),0.0001,98680,-0.83,2,11.0
+A  innovation e/sqrt(Q),0.001,99313,-0.95,1,5.0
+B  Kalman spread + rolling z,1e-05,111680,0.9,46,12.0
+B  Kalman spread + rolling z,0.0001,114829,1.1,42,16.5
+B  Kalman spread + rolling z,0.001,116871,1.05,41,19.0
+"OLS (reference, frozen β)",,119974,1.52,51,10.0

@@ -363,6 +363,37 @@ Bonus by-product: the filter's "surprise" divided by its own uncertainty is itse
 z-score. We'll compare OLS vs Kalman on the same test period. Research is mixed on whether
 it helps, so either answer is a result.
 
+### What actually happened (M6)
+
+**Trading the "surprise" directly didn't work.** We tried it on the study period: the filter
+adjusts so fast that its surprises are basically random noise, with no stretch-and-snap-back
+left to trade. Trades lasted a few days and fees ate them. Rejected before the exam.
+
+**What we used instead:** the Kalman β only *builds* the spread (A − β_t·B), and then the same
+30-day Z and the same ±2 / ±0.2 / ±4 rules apply. So the only difference from the main
+strategy is the β. δ (how fast β may move) was picked on the study period: **δ = 1e-4**.
+
+**The exam result:**
+
+| | Frozen OLS β | Kalman β | XLF |
+|---|---|---|---|
+| Return | −10.7% | **+0.6%** | +15.5% |
+| Sharpe | −0.95 | 0.11 | 0.72 |
+| Worst drawdown | −13.3% | **−4.6%** | −14.8% |
+
+During the exam, every Kalman β slid downward: TFC/CFG from 0.86 to 0.65, HBAN/STT from 0.16
+to 0.06. In plain words, the B stocks were rallying, so you needed *fewer* of them to balance
+one share of A. The frozen OLS β kept us holding too many shares of the rallying stock, on the
+wrong side. The Kalman navigator noticed the drift and corrected course. HBAN/STT went from
+−$5,127 to +$3,554.
+
+**But break-even isn't success.** +0.6% in 18 months is less than a savings account would
+have paid, and far below just holding the bank ETF. The honest summary: the adaptive β
+**fixed the specific failure** (a hedge ratio that went stale), but **didn't find a
+profitable edge** after costs. A nice twist for the report: the Kalman version looked
+*worse* than OLS on the study period (Sharpe 1.10 vs 1.52) and much better on the exam.
+That's the opposite of overfitting: OLS's study-period advantage was hindsight.
+
 ---
 
 ## 9. "In the ideal case", and what realistic looks like
@@ -431,7 +462,7 @@ adapting, under the same honesty rules.
 | Daily replay, t→t+1, commission, slippage, borrow | `backtester.py` (`Backtester`, `CostModel`), glue in `pipeline.py` | M4 ✅ |
 | CAGR, Sharpe, Sortino, drawdown, VaR, CVaR, win rate, profit factor | `metrics.py` (`RiskMetrics`) | M5 ✅ |
 | Equity vs XLF, underwater, z-score chart | `plots.py`; everything at once: `python run.py` | M5 ✅ |
-| Time-varying β | `hedge.py` (`KalmanHedge`) | M6 |
+| Time-varying β | `hedge.py` (`KalmanHedge`), notebook `06_kalman.ipynb` | M6 ✅ |
 
 ---
 

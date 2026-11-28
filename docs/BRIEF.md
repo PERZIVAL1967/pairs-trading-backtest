@@ -1,7 +1,7 @@
 # Dev brief — Pairs Trading: statistical arbitrage backtest
 
 Assignment from К.А. Гореликов (finance). Original task text: [`TASK.md`](TASK.md).
-Brief written 2026-11-28. Status: **M0–M5 done** — all five task stages complete (OOS run once). Next: M6 Kalman (bonus), M7 report.
+Brief written 2026-11-28. Status: **M0–M6 done** — all five task stages + Kalman bonus complete (each OOS run once). Next: M7 Russian report.
 
 ---
 
@@ -82,7 +82,7 @@ honest, correct backtest, not for a pretty equity curve.
 | D13 | Idle cash | Earns 0% | Conservative, stated as assumption |
 | D14 | Sharpe/Sortino | Daily returns, annualised ×√252, risk-free = 0 (also show with 3-m T-bill as sensitivity) | Standard; stated explicitly |
 | D15 | VaR/CVaR | Historical, 95%, 1-day, on daily portfolio returns (parametric shown alongside) | Simplest defensible method |
-| D16 | Kalman (bonus) | State = [β, α] as random walk; observation A_t = β_t B_t + α_t + ε; trade the **standardised innovation** e_t / √Q_t as z (Chan's approach); δ chosen on IS | Hand-written in numpy, ~40 lines |
+| D16 | Kalman (bonus) | ✅ **Revised on IS before OOS.** State [β, α] random walk; A_t = β_t B_t + α_t + ε. Start-up OLS on first 60 IS days → initial state, its covariance, and V_e = residual variance (fixed). V_w = δ/(1−δ)·diag(1, mean(B)²). Trade **design B**: spread = A − β_t·B → same 30-day rolling z and rules as OLS, so the two differ only in β. **δ = 1e-4** (best of {1e-5, 1e-4, 1e-3} by IS Sharpe: 0.90 / 1.10 / 1.05). Rejected on IS: design A (trade e_t/√Q_t, Chan) Sharpe 0.27 / −0.83 / −0.95, innovations ≈ white noise; ML-estimated V_e (collapsed to grid edge, degenerate though IS Sharpe ≤ 1.25); identity V_w (IS Sharpe −0.07…0.18) | Hand-written numpy filter; causal (tested); clean OLS-vs-Kalman comparison |
 | D17 | Language | Code + comments in English; final report in **Russian** | Teacher writes in Russian |
 | D18 | Overlapping legs | ✅ Keep the **literal top-3** (STT in two pairs); the overlap is named in the report | Task says top-3 by p; GS/BNY alternative fails Johansen |
 | D19 | Entry edge cases | Enter only when 2 ≤ \|z\| < 4 (no entry already past the stop); OOS state machine starts **flat** on OOS day 1, z warmed up on the last N−1 IS days | Avoids instant stop-outs; no position carried over from IS |
@@ -151,7 +151,7 @@ flowchart TD
     DL["DataLoader<br/><small>data.py · M1</small>"]:::done
     PF["PairFinder<br/><small>pair_finder.py · M2</small>"]:::done
     OLS["OLSHedge<br/><small>hedge.py · M2</small>"]:::done
-    KAL["KalmanHedge<br/><small>hedge.py · M6 bonus</small>"]:::bonus
+    KAL["KalmanHedge<br/><small>hedge.py · M6 bonus</small>"]:::done
     SIG["SignalGenerator<br/><small>signals.py · M3</small>"]:::done
     BT["Backtester + CostModel<br/><small>backtester.py · M4</small>"]:::done
     RM["RiskMetrics<br/><small>metrics.py · M5</small>"]:::done
@@ -302,6 +302,25 @@ Window choice — Sharpe of the quick cost-aware proxy (`signals.proxy_returns`)
 - "Best pair" for chart 3 = rank 1 by IS p-value (TFC/CFG), fixed before OOS. All three pairs' charts are saved anyway.
 - Charts: `05_equity_vs_benchmark.png`, `05_underwater.png`, `05_zscore_{TFC_CFG,MTB_STT,HBAN_STT}.png`.
 - Tests: `tests/test_metrics.py` (MDD + duration on a known path, VaR/CVaR vs `np.percentile`, Sharpe/Sortino by hand, CAGR of a doubling, profit factor). 43 tests in total.
+
+## 7e. M6 results — Kalman β (bonus) (`notebooks/06_kalman.ipynb`, `reports/kalman_vs_ols_oos.csv`)
+
+| OOS | OLS β (frozen) | Kalman β, δ = 1e-4 | XLF |
+|---|---|---|---|
+| Total return | −10.67% | **+0.58%** | +15.54% |
+| Sharpe / Sortino | −0.95 / −1.28 | 0.11 / 0.16 | 0.72 / 1.02 |
+| Max drawdown | −13.32% | **−4.55%** | −14.79% |
+| Max DD duration (trading / cal. days) | 178 / 256 | 284 / 415 | 122 / 181 |
+| VaR / CVaR 95% | 0.79% / 1.21% | 0.41% / 0.66% | 1.64% / 2.14% |
+| Trades / win rate / profit factor | 30 / 50.0% / 0.37 | 34 / 52.9% / 1.08 | — |
+| Beta to XLF | −0.07 | −0.02 | 1 |
+
+- Per pair, net P&L OLS → Kalman: TFC/CFG −2,760 → −1,457; MTB/STT −2,780 → −1,521; **HBAN/STT −5,127 → +3,554**.
+- Kalman β fell through OOS for all three pairs (TFC/CFG 0.86 → 0.65, MTB/STT ≈1.3 → 0.9, HBAN/STT 0.16 → 0.06), tracking the B legs' rally; the frozen OLS β stayed over-hedged in the rallying stock.
+- IS Sharpe Kalman 1.10 < OLS 1.52, OOS the reverse — OLS's IS edge was hindsight.
+- Conclusion: the adaptive hedge fixes the diagnosed failure (stale β) and removes the loss, but finds no profitable edge after costs; break-even underperforms XLF and cash.
+- Also note: MTB/STT OLS β 2.43 vs Kalman ≈1.2 at IS end — the relationship was already drifting inside IS (a pre-OOS warning sign).
+- Tests: `tests/test_kalman.py` (constant β recovered, drifting relationship tracked better than hindsight OLS, δ controls speed, causal, start-up blank, standardised innovations). 49 tests in total.
 
 ## 8. Open questions for you
 

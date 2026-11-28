@@ -50,6 +50,8 @@ signals:
 
 kalman:
   delta_grid: [1.0e-5, 1.0e-4, 1.0e-3]   # state-noise scale, chosen on IS only
+  delta: 1.0e-4               # frozen M6 choice (notebooks/06_kalman.ipynb); OOS never re-picks it
+  init_days: 60               # OLS start-up fit; V_e = its residual variance; no trading in these days
 
 backtest:
   capital: 100000

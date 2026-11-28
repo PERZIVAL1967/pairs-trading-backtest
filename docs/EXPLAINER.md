@@ -366,8 +366,10 @@ it helps, so either answer is a result.
 ### What actually happened (M6)
 
 **Trading the "surprise" directly didn't work.** We tried it on the study period: the filter
-adjusts so fast that its surprises are basically random noise, with no stretch-and-snap-back
-left to trade. Trades lasted a few days and fees ate them. Rejected before the exam.
+measures its "surprise" against how noisy it thinks the data is, and that noise estimate was
+too generous. The scaled surprise almost never reached ±2, so the strategy hardly traded (9, 2
+and 1 trades in 2.5 years). With a faster-moving filter, the surprises also became pure noise,
+because the filter soaks up each stretch before it can snap back. Rejected before the exam.
 
 **What we used instead:** the Kalman β only *builds* the spread (A − β_t·B), and then the same
 30-day Z and the same ±2 / ±0.2 / ±4 rules apply. So the only difference from the main
@@ -429,7 +431,7 @@ bank ETF XLF would have made +15.5% and the S&P 500 +26%.
 
 Our spread is A − β·B, so all three spreads slid steadily downward and never came back. Each
 time the spread looked "unusually low" (Z ≤ −2), the robot bought it expecting a bounce. It
-kept falling. 20 of the 30 trades were these "buy the dip" bets. The worst one, HBAN/STT from
+kept falling. 18 of the 30 trades were these "buy the dip" bets, and together they lost $13,805 (the 12 bets the other way made +$3,138). The worst one, HBAN/STT from
 March to June 2026, lost $5,474 on its own.
 
 **Why the stop-loss didn't save us (the subtle part).** Z is measured against the *last 30

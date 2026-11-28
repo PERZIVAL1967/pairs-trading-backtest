@@ -8,3 +8,4 @@ __pycache__/
 .env
 *.egg-info/
 .obsidian/
+reports/build/REPORT_RU.html

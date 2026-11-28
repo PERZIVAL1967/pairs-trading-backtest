@@ -1,7 +1,7 @@
 # Dev brief — Pairs Trading: statistical arbitrage backtest
 
 Assignment from К.А. Гореликов (finance). Original task text: [`TASK.md`](TASK.md).
-Brief written 2026-11-28. Status: **M0–M6 done** — all five task stages + Kalman bonus complete (each OOS run once). Next: M7 Russian report.
+Brief written 2026-11-28. Status: **M0–M7 done — project complete.** Report: `reports/REPORT_RU.pdf` (+ .docx, .md source). Remaining: fill in name/group on the title page, make the repo public, send the link.
 
 ---
 
@@ -82,7 +82,7 @@ honest, correct backtest, not for a pretty equity curve.
 | D13 | Idle cash | Earns 0% | Conservative, stated as assumption |
 | D14 | Sharpe/Sortino | Daily returns, annualised ×√252, risk-free = 0 (also show with 3-m T-bill as sensitivity) | Standard; stated explicitly |
 | D15 | VaR/CVaR | Historical, 95%, 1-day, on daily portfolio returns (parametric shown alongside) | Simplest defensible method |
-| D16 | Kalman (bonus) | ✅ **Revised on IS before OOS.** State [β, α] random walk; A_t = β_t B_t + α_t + ε. Start-up OLS on first 60 IS days → initial state, its covariance, and V_e = residual variance (fixed). V_w = δ/(1−δ)·diag(1, mean(B)²). Trade **design B**: spread = A − β_t·B → same 30-day rolling z and rules as OLS, so the two differ only in β. **δ = 1e-4** (best of {1e-5, 1e-4, 1e-3} by IS Sharpe: 0.90 / 1.10 / 1.05). Rejected on IS: design A (trade e_t/√Q_t, Chan) Sharpe 0.27 / −0.83 / −0.95, innovations ≈ white noise; ML-estimated V_e (collapsed to grid edge, degenerate though IS Sharpe ≤ 1.25); identity V_w (IS Sharpe −0.07…0.18) | Hand-written numpy filter; causal (tested); clean OLS-vs-Kalman comparison |
+| D16 | Kalman (bonus) | ✅ **Revised on IS before OOS.** State [β, α] random walk; A_t = β_t B_t + α_t + ε. Start-up OLS on first 60 IS days → initial state, its covariance, and V_e = residual variance (fixed). V_w = δ/(1−δ)·diag(1, mean(B)²). Trade **design B**: spread = A − β_t·B → same 30-day rolling z and rules as OLS, so the two differ only in β. **δ = 1e-4** (best of {1e-5, 1e-4, 1e-3} by IS Sharpe: 0.90 / 1.10 / 1.05). Rejected on IS: design A (trade e_t/√Q_t, Chan) Sharpe 0.27 / −0.83 / −0.95, too few trades: e/√Q has std 0.05–0.83 ≪ 1 so ±2 is almost never hit, and its autocorrelation vanishes as δ grows; ML-estimated V_e (collapsed to grid edge, degenerate though IS Sharpe ≤ 1.25); identity V_w (IS Sharpe −0.07…0.18) | Hand-written numpy filter; causal (tested); clean OLS-vs-Kalman comparison |
 | D17 | Language | Code + comments in English; final report in **Russian** | Teacher writes in Russian |
 | D18 | Overlapping legs | ✅ Keep the **literal top-3** (STT in two pairs); the overlap is named in the report | Task says top-3 by p; GS/BNY alternative fails Johansen |
 | D19 | Entry edge cases | Enter only when 2 ≤ \|z\| < 4 (no entry already past the stop); OOS state machine starts **flat** on OOS day 1, z warmed up on the last N−1 IS days | Avoids instant stop-outs; no position carried over from IS |
@@ -156,7 +156,7 @@ flowchart TD
     BT["Backtester + CostModel<br/><small>backtester.py · M4</small>"]:::done
     RM["RiskMetrics<br/><small>metrics.py · M5</small>"]:::done
     PL["Charts<br/><small>plots.py · M5</small>"]:::done
-    REP["Final report (RU)<br/><small>reports/ · M7</small>"]:::todo
+    REP["Final report (RU)<br/><small>reports/ · M7</small>"]:::done
 
     CFG --> DL
     DL -- "In-Sample prices" --> PF
@@ -279,7 +279,7 @@ Window choice — Sharpe of the quick cost-aware proxy (`signals.proxy_returns`)
 
 - 30 round trips (TFC/CFG 9, MTB/STT 10, HBAN/STT 11), 15 winners, **1 stop-loss**, 3 force-closed at the end. Sharpe ≈ −0.95.
 - Gross P&L −$8,504; costs −$2,163 (commission $1,015, slippage $406, borrow $743). Costs are not the story.
-- **Cause: cointegration broke.** B legs ran away (STT +77%, CFG +65% vs HBAN +2%, MTB +25%, TFC +32%). Frozen-β spreads in OOS: ADF p 0.39 / 0.72 / 0.74; they ended 9–19 IS-σ below the IS mean. 20 of 30 trades were long-spread "buy the dip" bets into a falling spread; worst HBAN/STT 2026-03-12 → 06-26, −$5,474 (hand-verified from raw prices).
+- **Cause: cointegration broke.** B legs ran away (STT +77%, CFG +65% vs HBAN +2%, MTB +25%, TFC +32%). Frozen-β spreads in OOS: ADF p 0.39 / 0.72 / 0.74; they ended 9–19 IS-σ below the IS mean. 18 of 30 trades were long-spread "buy the dip" bets into a falling spread (−$13,805 in total; the 12 short-spread trades made +$3,138); worst HBAN/STT 2026-03-12 → 06-26, −$5,474 (hand-verified from raw prices).
 - **Why the ±4 stop rarely fired:** the 30-day rolling mean follows a slow drift, so z re-centres toward 0 and trades close as "exits" at a loss. A rolling-z stop guards against jumps, not slow breaks — a key point for the report.
 - Unit test 3 (hand-computed trade) matches to 1e-6; zero-cost and no-look-ahead tests pass (`tests/test_backtester.py`).
 - Saved for M5 (no re-run of OOS needed): `reports/oos_equity.csv`, `oos_trades.csv`, `oos_signals.csv`, `oos_costs.csv`; figures `04_oos_equity_preview.png`, `04_oos_zscore.png`.
@@ -326,7 +326,7 @@ Window choice — Sharpe of the quick cost-aware proxy (`signals.proxy_returns`)
 
 1. ~~Sector?~~ **US banks** (D1).
 2. ~~Solo or group?~~ **Solo** — an extra personal project offered by the teacher.
-3. Deadline and submission format — code + PDF report? notebook? presentation?
+3. Deadline and submission format — still unknown; report prepared as PDF + Word + Markdown, code and notebooks in the repo.
 4. ~~Repo visibility?~~ **Private while in progress; made public when finished, and the link is sent to the teacher.** So the README must stand on its own for an outside reader.
 
 ## Sources

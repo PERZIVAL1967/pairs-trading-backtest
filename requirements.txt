@@ -8,3 +8,4 @@ pyyaml>=6.0
 pytest>=8.0
 jupyter
 ruff
+-e .

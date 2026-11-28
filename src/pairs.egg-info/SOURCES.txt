@@ -1,0 +1,7 @@
+README.md
+pyproject.toml
+src/pairs/__init__.py
+src/pairs.egg-info/PKG-INFO
+src/pairs.egg-info/SOURCES.txt
+src/pairs.egg-info/dependency_links.txt
+src/pairs.egg-info/top_level.txt

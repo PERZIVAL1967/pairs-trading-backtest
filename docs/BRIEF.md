@@ -67,7 +67,7 @@ honest, correct backtest, not for a pretty equity curve.
 
 | # | Decision | Proposal | Why |
 |---|---|---|---|
-| D1 | Sector | **US large banks**, 19 tickers: JPM BAC C WFC GS MS USB PNC TFC SCHW BK STT COF MTB FITB HBAN RF KEY CFG | Strong shared driver (rates, credit cycle), very liquid, cheap to borrow. Alt: US energy (XOM CVX COP EOG OXY DVN …, benchmark XLE) |
+| D1 | Sector | ✅ **Decided 2026-11-28: US banks, 16 tickers by type** — money-centre JPM BAC C WFC · investment GS MS · custody BK STT · super-regional USB PNC TFC · regional MTB FITB HBAN RF CFG. Dropped: COF (Discover merger 2025), SCHW (broker, not a bank), KEY (weakest of the regionals) | Strong shared driver (rates, credit cycle), very liquid, cheap to borrow. 2023 regional-bank crisis sits inside IS — expect cross-type pairs to fail. **Fallback: utilities** (NEE DUK SO D AEP EXC SRE XEL PEG ED WEC EIX ETR DTE PPL AEE, benchmark XLU) if fewer than 3 pairs pass in IS — decided before OOS is ever touched |
 | D2 | Benchmark | **XLF** buy-and-hold scaled to $100k (plus SPY as second line) | Sector ETF matches universe |
 | D3 | Data source | **yfinance**, `auto_adjust=True` (Close = adjusted close), cached to `data/raw/prices.csv` and committed | Free, reproducible; the cached file freezes the dataset so the teacher sees identical numbers |
 | D4 | Dates | 2022-11-28 → 2026-11-27. IS = first 2.5 y (to ~2025-05-28), OOS = last 1.5 y | "Last 4 years" from today |
@@ -202,7 +202,7 @@ Each milestone = its own commit (or PR), tests green before moving on.
 
 ## 8. Open questions for you
 
-1. Sector: banks (proposed) or energy / something else?
+1. ~~Sector?~~ **US banks** (D1).
 2. ~~Solo or group?~~ **Solo** — an extra personal project offered by the teacher.
 3. Deadline and submission format — code + PDF report? notebook? presentation?
 4. ~~Repo visibility?~~ **Private while in progress; made public when finished, and the link is sent to the teacher.** So the README must stand on its own for an outside reader.

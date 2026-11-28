@@ -1,0 +1,66 @@
+# Every number the strategy uses lives here. Code reads it; nothing is hard-coded.
+# Decisions behind each value: docs/BRIEF.md §3.
+
+universe:
+  sector: US banks
+  tickers:
+    # money-centre
+    - JPM
+    - BAC
+    - C
+    - WFC
+    # investment banks
+    - GS
+    - MS
+    # custody
+    - BK
+    - STT
+    # super-regional
+    - USB
+    - PNC
+    - TFC
+    # regional
+    - MTB
+    - FITB
+    - HBAN
+    - RF
+    - CFG
+  benchmarks: [XLF, SPY]
+
+data:
+  start: "2022-11-28"
+  end: "2026-11-27"          # inclusive; last trading day before the brief
+  in_sample_years: 2.5        # first 2.5 y → pair search and calibration
+  cache: data/raw/prices.csv  # committed, so results are reproducible
+
+pairs:
+  test: engle_granger         # both orderings, keep the lower p
+  max_p_value: 0.05           # strict
+  top_k: 3
+  hedge: ols                  # ols | kalman (bonus)
+
+signals:
+  zscore_window_grid: [20, 25, 30]   # chosen on IS only
+  entry: 2.0
+  exit: 0.2
+  stop: 4.0
+  reentry_after_stop: 2.0     # no new trade until |z| < this
+
+kalman:
+  delta_grid: [1.0e-5, 1.0e-4, 1.0e-3]   # state-noise scale, chosen on IS only
+
+backtest:
+  capital: 100000
+  allocation: equal           # capital / top_k per pair
+  gross_leverage: 1.0
+  execution: next_close       # signal at close t, fill at close t+1
+
+costs:
+  commission: 0.0005          # 0.05% of each fill's notional
+  slippage: 0.0002            # 0.02% per leg, against us
+  short_borrow_annual: 0.015  # charged daily on short notional
+  days_per_year: 252
+
+metrics:
+  risk_free_annual: 0.0
+  var_level: 0.95

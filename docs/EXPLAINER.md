@@ -363,6 +363,41 @@ it helps, so either answer is a result.
 - A flat or slightly negative result is common and is **a valid finding**, as long as the
   backtest is honest. The grade is for doing it correctly, not for a pretty curve.
 
+### What actually happened (M4, the exam period: May 2025 → Nov 2026)
+
+The realistic story, and then some. **$100,000 became $89,333 (−10.7%)**, while just holding the
+bank ETF XLF would have made +15.5% and the S&P 500 +26%.
+
+**Why: the leashes snapped.** In every pair the "B" stock ran far ahead of the "A" stock:
+
+| Pair | A moved | B moved |
+|---|---|---|
+| TFC / CFG | +32% | +65% |
+| MTB / STT | +25% | +77% |
+| HBAN / STT | +2% | +77% |
+
+Our spread is A − β·B, so all three spreads slid steadily downward and never came back. Each
+time the spread looked "unusually low" (Z ≤ −2), the robot bought it expecting a bounce. It
+kept falling. 20 of the 30 trades were these "buy the dip" bets. The worst one, HBAN/STT from
+March to June 2026, lost $5,474 on its own.
+
+**Why the stop-loss didn't save us (the subtle part).** Z is measured against the *last 30
+days'* average. When the spread slides slowly, that average slides along with it, so Z drifts
+back toward 0 even while we keep losing money. The robot then sees "Z ≈ 0, back to normal!"
+and closes the trade as an ordinary exit, at a loss. Z almost never reached −4, so only 1 of
+30 trades was a stop-loss. Picture a dog whose leash is slowly being let out. Measured against
+where the dog was a month ago it always looks close by, but it's walking away.
+**A stop on a rolling Z catches sudden jumps, not slow breakups.**
+
+**What wasn't the cause:** costs. They came to $2,163 in total (about 2% of capital). Before
+costs we had already lost $8,504.
+
+**Is this a failed project?** No. Nothing was tuned after seeing the exam, and the backtest is
+checked against a trade worked out on paper to the cent. So the −10.7% is a trustworthy answer
+to "would this have worked?" It also shows the textbook lesson in real data: In-Sample
+Sharpe 1.52, Out-of-Sample −0.95. The Kalman bonus (M6) tests the obvious fix, a β that keeps
+adapting, under the same honesty rules.
+
 ---
 
 ## 10. Where each idea lives in the code
@@ -373,7 +408,7 @@ it helps, so either answer is a result.
 | Engle–Granger, Johansen, p-values, multiple testing | `pair_finder.py` (`PairFinder`) | M2 ✅ |
 | β, spread, half-life | `hedge.py` (`OLSHedge`) | M2 ✅ |
 | Z-score, rolling window, ±2 / 0 / ±4 rules, choosing N | `signals.py` (`SignalGenerator`) | M3 ✅ |
-| Daily replay, t→t+1, commission, slippage, borrow | `backtester.py` | M4 |
+| Daily replay, t→t+1, commission, slippage, borrow | `backtester.py` (`Backtester`, `CostModel`), glue in `pipeline.py` | M4 ✅ |
 | CAGR, Sharpe, Sortino, drawdown, VaR, CVaR, win rate, profit factor | `metrics.py` (`RiskMetrics`) | M5 |
 | Equity vs XLF, underwater, z-score chart | `plots.py` | M5 |
 | Time-varying β | `hedge.py` (`KalmanHedge`) | M6 |

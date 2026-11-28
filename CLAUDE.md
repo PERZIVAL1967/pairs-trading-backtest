@@ -11,7 +11,8 @@ keep everything presentable: no secrets, no scratch files, README readable by an
 | `docs/EXPLAINER.md` | plain-language guide to every concept + RU↔EN glossary; update when a new concept is coded |
 | `docs/BRIEF.md` | decisions D1–D17, architecture, test plan, milestones M0–M7 |
 | `config.yaml` | every parameter; code reads it, nothing hard-coded |
-| `src/pairs/` | the package: data, pair_finder, hedge, signals, backtester, metrics, plots |
+| `src/pairs/` | the package: data, pair_finder, hedge, signals, backtester, pipeline (glue), metrics, plots |
+| `reports/oos_*.csv` | the ONE Out-of-Sample run (equity, trades, signals, costs) — M5 reads these, never re-runs OOS to tune anything |
 | `run.py` | end-to-end pipeline (to be written) |
 | `tests/` | pytest, synthetic data with known answers |
 | `notebooks/` | exploration and the walkthrough the user reads |

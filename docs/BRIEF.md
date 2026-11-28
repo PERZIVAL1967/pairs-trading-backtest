@@ -1,7 +1,7 @@
 # Dev brief — Pairs Trading: statistical arbitrage backtest
 
 Assignment from К.А. Гореликов (finance). Original task text: [`TASK.md`](TASK.md).
-Brief written 2026-11-28. Status: **M0–M3 done** (env, data, pair search, signals). Next: M4 backtester.
+Brief written 2026-11-28. Status: **M0–M4 done** (env, data, pair search, signals, backtest — OOS run once). Next: M5 metrics & charts.
 
 ---
 
@@ -86,6 +86,7 @@ honest, correct backtest, not for a pretty equity curve.
 | D17 | Language | Code + comments in English; final report in **Russian** | Teacher writes in Russian |
 | D18 | Overlapping legs | ✅ Keep the **literal top-3** (STT in two pairs); the overlap is named in the report | Task says top-3 by p; GS/BNY alternative fails Johansen |
 | D19 | Entry edge cases | Enter only when 2 ≤ \|z\| < 4 (no entry already past the stop); OOS state machine starts **flat** on OOS day 1, z warmed up on the last N−1 IS days | Avoids instant stop-outs; no position carried over from IS |
+| D20 | End of test / share rounding | Any trade still open on the last OOS day is force-closed at that close (reason "end"), so every cost is realised and the trade log sums to the equity curve. Share counts are rounded to whole shares | Clean accounting; whole shares like a real account |
 
 ---
 
@@ -127,6 +128,7 @@ Pairs_Trading/
 │   ├── hedge.py               # OLSHedge, KalmanHedge — same interface: fit(IS) → beta series
 │   ├── signals.py             # SignalGenerator: spread, rolling z, state machine → target positions
 │   ├── backtester.py          # Backtester: daily loop, fills, costs, borrow, trade log, equity
+│   ├── pipeline.py            # glue: pairs + prices → PairInputs → BacktestResult (IS or OOS)
 │   ├── metrics.py             # RiskMetrics: CAGR, Sharpe, Sortino, MDD+duration, VaR/CVaR, WR, PF
 │   └── plots.py               # equity vs benchmark, underwater, z-score with entries/exits
 ├── run.py                     # one command: data → pairs → signals → backtest → report → figures
@@ -151,7 +153,7 @@ flowchart TD
     OLS["OLSHedge<br/><small>hedge.py · M2</small>"]:::done
     KAL["KalmanHedge<br/><small>hedge.py · M6 bonus</small>"]:::bonus
     SIG["SignalGenerator<br/><small>signals.py · M3</small>"]:::done
-    BT["Backtester + CostModel<br/><small>backtester.py · M4</small>"]:::todo
+    BT["Backtester + CostModel<br/><small>backtester.py · M4</small>"]:::done
     RM["RiskMetrics<br/><small>metrics.py · M5</small>"]:::todo
     PL["Charts<br/><small>plots.py · M5</small>"]:::todo
     REP["Final report (RU)<br/><small>reports/ · M7</small>"]:::todo
@@ -262,6 +264,25 @@ Window choice — Sharpe of the quick cost-aware proxy (`signals.proxy_returns`)
 - These numbers are on the formation period, so they're optimistic by construction. They rank N, nothing more.
 - Exit happens on crossing 0 as well as inside ±0.2: several exits land at z far beyond 0 (e.g. TFC/CFG 2023-07-20, z +2.84 → −3.93 in a day). That's correct per D9, and the very next day it's a fresh long entry.
 - Files: `notebooks/03_signals.ipynb`, `reports/window_choice_in_sample.csv`, `reports/figures/03_zscore_signals_in_sample.png`.
+
+## 7c. M4 results — the Out-of-Sample run (2025-05-28 → 2026-11-27, 379 days)
+
+**In-Sample check with the real Backtester** (whole shares, all costs): N = 20 / 25 / 30 → Sharpe 1.27 / 1.43 / **1.52**, return +14.5% / +15.1% / +20.0%. Confirms D7.
+
+**Out-of-Sample — run once, nothing tuned afterwards:**
+
+| | Final value | Return |
+|---|---|---|
+| Pairs strategy | $89,333 | **−10.67%** |
+| XLF buy & hold | $115,541 | +15.54% |
+| SPY buy & hold | $125,976 | +25.98% |
+
+- 30 round trips (TFC/CFG 9, MTB/STT 10, HBAN/STT 11), 15 winners, **1 stop-loss**, 3 force-closed at the end. Sharpe ≈ −0.95.
+- Gross P&L −$8,504; costs −$2,163 (commission $1,015, slippage $406, borrow $743). Costs are not the story.
+- **Cause: cointegration broke.** B legs ran away (STT +77%, CFG +65% vs HBAN +2%, MTB +25%, TFC +32%). Frozen-β spreads in OOS: ADF p 0.39 / 0.72 / 0.74; they ended 9–19 IS-σ below the IS mean. 20 of 30 trades were long-spread "buy the dip" bets into a falling spread; worst HBAN/STT 2026-03-12 → 06-26, −$5,474 (hand-verified from raw prices).
+- **Why the ±4 stop rarely fired:** the 30-day rolling mean follows a slow drift, so z re-centres toward 0 and trades close as "exits" at a loss. A rolling-z stop guards against jumps, not slow breaks — a key point for the report.
+- Unit test 3 (hand-computed trade) matches to 1e-6; zero-cost and no-look-ahead tests pass (`tests/test_backtester.py`).
+- Saved for M5 (no re-run of OOS needed): `reports/oos_equity.csv`, `oos_trades.csv`, `oos_signals.csv`, `oos_costs.csv`; figures `04_oos_equity_preview.png`, `04_oos_zscore.png`.
 
 ## 8. Open questions for you
 

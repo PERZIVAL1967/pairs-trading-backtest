@@ -322,6 +322,26 @@ mention it in the report.
 | **CVaR 95% / Expected Shortfall** | "On the worst 1-in-20 days, the *average* loss is this." Always worse than VaR. | — |
 | **Win rate** | % of closed trades that made money | pairs trading is often 60–75% |
 | **Profit factor** | Total $ won ÷ total $ lost | >1 makes money; 1.5+ is solid |
+| **Beta / correlation to the market** | How much the strategy moves when XLF moves. ~0 = market-neutral | ~0 for pairs trading |
+
+### Our actual scorecard (M5)
+
+| Metric | Study period (IS) | Exam (OOS) | XLF on the exam |
+|---|---|---|---|
+| Total return | +20.0% | **−10.7%** | +15.5% |
+| Sharpe | 1.52 | **−0.95** | 0.72 |
+| Sortino | 3.57 | −1.28 | 1.02 |
+| Max drawdown | −2.3% | −13.3% | −14.8% |
+| Drawdown duration | 64 days | 178 trading days | 122 |
+| VaR / CVaR 95% (1 day) | 0.27% / 0.48% | 0.79% / 1.21% | 1.64% / 2.14% |
+| Win rate | 78% | 50% | — |
+| Profit factor | 10.4 | **0.37** | — |
+| Beta to XLF | 0.01 | −0.07 | 1 |
+
+How to read it in one breath: the strategy **was** market-neutral (beta ≈ 0) and calm (half of
+XLF's daily risk), but on the exam it lost steadily, because the spreads trended instead of
+snapping back. The gap between the study-period numbers (Sharpe 1.5, profit factor 10) and
+the exam numbers is the overfitting lesson in one table.
 
 ---
 
@@ -409,8 +429,8 @@ adapting, under the same honesty rules.
 | β, spread, half-life | `hedge.py` (`OLSHedge`) | M2 ✅ |
 | Z-score, rolling window, ±2 / 0 / ±4 rules, choosing N | `signals.py` (`SignalGenerator`) | M3 ✅ |
 | Daily replay, t→t+1, commission, slippage, borrow | `backtester.py` (`Backtester`, `CostModel`), glue in `pipeline.py` | M4 ✅ |
-| CAGR, Sharpe, Sortino, drawdown, VaR, CVaR, win rate, profit factor | `metrics.py` (`RiskMetrics`) | M5 |
-| Equity vs XLF, underwater, z-score chart | `plots.py` | M5 |
+| CAGR, Sharpe, Sortino, drawdown, VaR, CVaR, win rate, profit factor | `metrics.py` (`RiskMetrics`) | M5 ✅ |
+| Equity vs XLF, underwater, z-score chart | `plots.py`; everything at once: `python run.py` | M5 ✅ |
 | Time-varying β | `hedge.py` (`KalmanHedge`) | M6 |
 
 ---

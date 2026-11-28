@@ -20,4 +20,6 @@ pip install -r requirements.txt   # also installs src/pairs in editable mode
 pytest
 ```
 
-Status: **M4 done** — data frozen (`notebooks/01_data.ipynb`), top-3 pairs found on In-Sample (`02_pairs.ipynb`), signals and window N = 30 chosen on In-Sample (`03_signals.ipynb`), backtest run once on Out-of-Sample (`04_backtest.ipynb`): **−10.7% vs XLF +15.5%**, because all three pair relationships broke after formation (see the notebook's post-mortem). Next: M5 metrics and charts. Refresh data with `python -m pairs.data --refresh`.
+Status: **M5 done — all five task stages complete.** Out-of-Sample (May 2025 → Nov 2026): **−10.7%** (Sharpe −0.95, max drawdown −13.3%) vs XLF +15.5% and SPY +26.0%. The strategy stayed market-neutral (beta to XLF ≈ 0), but all three pair relationships broke after formation. Full scorecard: `reports/metrics.csv` and `notebooks/05_results.ipynb`; the post-mortem is in `04_backtest.ipynb`. Next: M6 Kalman β (bonus), M7 Russian report.
+
+![Out-of-Sample equity vs benchmarks](reports/figures/05_equity_vs_benchmark.png)

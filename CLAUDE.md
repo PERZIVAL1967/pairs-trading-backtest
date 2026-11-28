@@ -13,7 +13,7 @@ keep everything presentable: no secrets, no scratch files, README readable by an
 | `config.yaml` | every parameter; code reads it, nothing hard-coded |
 | `src/pairs/` | the package: data, pair_finder, hedge, signals, backtester, pipeline (glue), metrics, plots |
 | `reports/oos_*.csv` | the ONE Out-of-Sample run (equity, trades, signals, costs) — M5 reads these, never re-runs OOS to tune anything |
-| `run.py` | end-to-end pipeline (to be written) |
+| `run.py` | end-to-end pipeline: IS + the frozen OOS run → `reports/metrics.csv`, figures `05_*`; refuses to finish if OOS differs from the saved run |
 | `tests/` | pytest, synthetic data with known answers |
 | `notebooks/` | exploration and the walkthrough the user reads |
 | `data/raw/prices.csv` | frozen dataset, committed |

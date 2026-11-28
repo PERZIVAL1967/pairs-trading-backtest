@@ -1,7 +1,7 @@
 # Dev brief — Pairs Trading: statistical arbitrage backtest
 
 Assignment from К.А. Гореликов (finance). Original task text: [`TASK.md`](TASK.md).
-Brief written 2026-11-28. Status: **M0–M4 done** (env, data, pair search, signals, backtest — OOS run once). Next: M5 metrics & charts.
+Brief written 2026-11-28. Status: **M0–M5 done** — all five task stages complete (OOS run once). Next: M6 Kalman (bonus), M7 report.
 
 ---
 
@@ -147,15 +147,15 @@ Teal = done · grey = to build · dashed = bonus path. `run.py` drives the whole
 ```mermaid
 flowchart TD
     CFG["Config<br/><small>config.yaml · M0</small>"]:::done
-    RUN["Pipeline runner<br/><small>run.py · M5</small>"]:::todo
+    RUN["Pipeline runner<br/><small>run.py · M5</small>"]:::done
     DL["DataLoader<br/><small>data.py · M1</small>"]:::done
     PF["PairFinder<br/><small>pair_finder.py · M2</small>"]:::done
     OLS["OLSHedge<br/><small>hedge.py · M2</small>"]:::done
     KAL["KalmanHedge<br/><small>hedge.py · M6 bonus</small>"]:::bonus
     SIG["SignalGenerator<br/><small>signals.py · M3</small>"]:::done
     BT["Backtester + CostModel<br/><small>backtester.py · M4</small>"]:::done
-    RM["RiskMetrics<br/><small>metrics.py · M5</small>"]:::todo
-    PL["Charts<br/><small>plots.py · M5</small>"]:::todo
+    RM["RiskMetrics<br/><small>metrics.py · M5</small>"]:::done
+    PL["Charts<br/><small>plots.py · M5</small>"]:::done
     REP["Final report (RU)<br/><small>reports/ · M7</small>"]:::todo
 
     CFG --> DL
@@ -283,6 +283,25 @@ Window choice — Sharpe of the quick cost-aware proxy (`signals.proxy_returns`)
 - **Why the ±4 stop rarely fired:** the 30-day rolling mean follows a slow drift, so z re-centres toward 0 and trades close as "exits" at a loss. A rolling-z stop guards against jumps, not slow breaks — a key point for the report.
 - Unit test 3 (hand-computed trade) matches to 1e-6; zero-cost and no-look-ahead tests pass (`tests/test_backtester.py`).
 - Saved for M5 (no re-run of OOS needed): `reports/oos_equity.csv`, `oos_trades.csv`, `oos_signals.csv`, `oos_costs.csv`; figures `04_oos_equity_preview.png`, `04_oos_zscore.png`.
+
+## 7d. M5 results — scorecard (`reports/metrics.csv`, `notebooks/05_results.ipynb`)
+
+| Metric | IS strategy | OOS strategy | OOS XLF | OOS SPY |
+|---|---|---|---|---|
+| Total return | +19.97% | **−10.67%** | +15.54% | +25.98% |
+| CAGR | +7.62% | −7.23% | +10.08% | +16.60% |
+| Volatility (ann.) | 4.91% | 7.58% | 14.80% | 13.76% |
+| Sharpe / Sortino | 1.52 / 3.57 | **−0.95 / −1.28** | 0.72 / 1.02 | 1.18 / 1.71 |
+| Max drawdown | −2.27% | −13.32% | −14.79% | −11.46% |
+| Max DD duration (trading / calendar days) | 64 / 94 | 178 / 256 | 122 / 181 | 52 / 77 |
+| VaR 95% / CVaR 95% (1-day hist.) | 0.27% / 0.48% | 0.79% / 1.21% | 1.64% / 2.14% | 1.40% / 2.02% |
+| Trades / win rate / profit factor | 51 / 78.4% / 10.36 | 30 / 50.0% / 0.37 | — | — |
+| Beta (corr.) to XLF | 0.01 (0.04) | −0.07 (−0.13) | 1 | — |
+
+- Market-neutrality held (beta ≈ 0); mean reversion did not. The loss is spread drift, not market exposure.
+- "Best pair" for chart 3 = rank 1 by IS p-value (TFC/CFG), fixed before OOS. All three pairs' charts are saved anyway.
+- Charts: `05_equity_vs_benchmark.png`, `05_underwater.png`, `05_zscore_{TFC_CFG,MTB_STT,HBAN_STT}.png`.
+- Tests: `tests/test_metrics.py` (MDD + duration on a known path, VaR/CVaR vs `np.percentile`, Sharpe/Sortino by hand, CAGR of a doubling, profit factor). 43 tests in total.
 
 ## 8. Open questions for you
 

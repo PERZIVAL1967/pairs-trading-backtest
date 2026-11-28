@@ -7,7 +7,7 @@ and backtest out-of-sample with realistic costs — built from scratch on numpy 
 - Plan, decisions, architecture: [docs/BRIEF.md](docs/BRIEF.md)
 - Parameters: [config.yaml](config.yaml)
 
-Universe: 16 US banks (JPM BAC C WFC GS MS BK STT USB PNC TFC MTB FITB HBAN RF CFG), benchmark XLF.
+Universe: 16 US banks (JPM BAC C WFC GS MS BNY STT USB PNC TFC MTB FITB HBAN RF CFG), benchmark XLF.
 Data 2022-11-28 → 2026-11-27: first 2.5 years in-sample, last 1.5 years out-of-sample.
 
 ## Setup
@@ -19,4 +19,4 @@ pip install -r requirements.txt   # also installs src/pairs in editable mode
 pytest
 ```
 
-Status: planning — no code yet.
+Status: M1 done — data frozen in `data/raw/prices.csv`; see `notebooks/01_data.ipynb`. Refresh with `python -m pairs.data --refresh`.

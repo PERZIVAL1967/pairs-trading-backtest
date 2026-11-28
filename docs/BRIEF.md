@@ -1,7 +1,7 @@
 # Dev brief — Pairs Trading: statistical arbitrage backtest
 
 Assignment from К.А. Гореликов (finance). Original task text: [`TASK.md`](TASK.md).
-Brief written 2026-11-28. Status: **planning, no code yet.**
+Brief written 2026-11-28. Status: **M0–M1 done** (env, data). Next: M2 pair search.
 
 ---
 
@@ -67,7 +67,7 @@ honest, correct backtest, not for a pretty equity curve.
 
 | # | Decision | Proposal | Why |
 |---|---|---|---|
-| D1 | Sector | ✅ **Decided 2026-11-28: US banks, 16 tickers by type** — money-centre JPM BAC C WFC · investment GS MS · custody BK STT · super-regional USB PNC TFC · regional MTB FITB HBAN RF CFG. Dropped: COF (Discover merger 2025), SCHW (broker, not a bank), KEY (weakest of the regionals) | Strong shared driver (rates, credit cycle), very liquid, cheap to borrow. 2023 regional-bank crisis sits inside IS — expect cross-type pairs to fail. **Fallback: utilities** (NEE DUK SO D AEP EXC SRE XEL PEG ED WEC EIX ETR DTE PPL AEE, benchmark XLU) if fewer than 3 pairs pass in IS — decided before OOS is ever touched |
+| D1 | Sector | ✅ **Decided 2026-11-28: US banks, 16 tickers by type** — money-centre JPM BAC C WFC · investment GS MS · custody BNY (ex-BK) STT · super-regional USB PNC TFC · regional MTB FITB HBAN RF CFG. Dropped: COF (Discover merger 2025), SCHW (broker, not a bank), KEY (weakest of the regionals) | Strong shared driver (rates, credit cycle), very liquid, cheap to borrow. 2023 regional-bank crisis sits inside IS — expect cross-type pairs to fail. **Fallback: utilities** (NEE DUK SO D AEP EXC SRE XEL PEG ED WEC EIX ETR DTE PPL AEE, benchmark XLU) if fewer than 3 pairs pass in IS — decided before OOS is ever touched |
 | D2 | Benchmark | **XLF** buy-and-hold scaled to $100k (plus SPY as second line) | Sector ETF matches universe |
 | D3 | Data source | **yfinance**, `auto_adjust=True` (Close = adjusted close), cached to `data/raw/prices.csv` and committed | Free, reproducible; the cached file freezes the dataset so the teacher sees identical numbers |
 | D4 | Dates | 2022-11-28 → 2026-11-27. IS = first 2.5 y (to ~2025-05-28), OOS = last 1.5 y | "Last 4 years" from today |

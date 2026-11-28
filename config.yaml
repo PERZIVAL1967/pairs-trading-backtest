@@ -13,7 +13,7 @@ universe:
     - GS
     - MS
     # custody
-    - BK
+    - BNY    # BNY Mellon; ticker changed from BK — Yahoo keeps full history under BNY
     - STT
     # super-regional
     - USB

@@ -8,6 +8,7 @@ keep everything presentable: no secrets, no scratch files, README readable by an
 | Path | What |
 |---|---|
 | `docs/TASK.md` | the teacher's task, verbatim (RU) |
+| `docs/EXPLAINER.md` | plain-language guide to every concept + RU↔EN glossary; update when a new concept is coded |
 | `docs/BRIEF.md` | decisions D1–D17, architecture, test plan, milestones M0–M7 |
 | `config.yaml` | every parameter; code reads it, nothing hard-coded |
 | `src/pairs/` | the package: data, pair_finder, hedge, signals, backtester, metrics, plots |

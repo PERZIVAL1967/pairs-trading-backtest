@@ -3,6 +3,7 @@
 Course project (finance, МГИМО): find cointegrated stock pairs, trade the spread's z-score,
 and backtest out-of-sample with realistic costs — built from scratch on numpy / pandas / statsmodels.
 
+- New to this? Start with [docs/EXPLAINER.md](docs/EXPLAINER.md) — every term, test and metric in plain language
 - Task: [docs/TASK.md](docs/TASK.md)
 - Plan, decisions, architecture: [docs/BRIEF.md](docs/BRIEF.md)
 - Parameters: [config.yaml](config.yaml)

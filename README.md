@@ -1,27 +1,116 @@
-# Pairs Trading — statistical arbitrage backtest
+# Парный трейдинг: статистический арбитраж на акциях банков США
 
-Course project (finance, МГИМО): find cointegrated stock pairs, trade the spread's z-score,
-and backtest out-of-sample with realistic costs — built from scratch on numpy / pandas / statsmodels.
+Исследовательский проект (МГИМО МИД России, факультет МЭО, группа 3-МЭО-3). Программа находит коинтегрированные пары акций, торгует по $z$-оценке спреда и проводит бэктест на тестовой выборке с учётом комиссии, проскальзывания и стоимости заимствования акций. Все модули написаны с нуля на numpy, pandas и statsmodels, без готовых библиотек бэктестинга.
 
-- New to this? Start with [docs/EXPLAINER.md](docs/EXPLAINER.md) — every term, test and metric in plain language
-- Task: [docs/TASK.md](docs/TASK.md)
-- Plan, decisions, architecture: [docs/BRIEF.md](docs/BRIEF.md)
-- Parameters: [config.yaml](config.yaml)
+📄 **Работа (PDF): [`reports/Парный_трейдинг_Толкушкин_А_М_3МЭО3.pdf`](reports/Парный_трейдинг_Толкушкин_А_М_3МЭО3.pdf)**
 
-Universe: 16 US banks (JPM BAC C WFC GS MS BNY STT USB PNC TFC MTB FITB HBAN RF CFG), benchmark XLF.
-Data 2022-11-28 → 2026-11-27: first 2.5 years in-sample, last 1.5 years out-of-sample.
+Автор: Толкушкин А. М. · Руководитель: Гореликов К. А. · 2026
 
-## Setup
+## Результаты
+
+Выборка: 16 банков США (JPM, BAC, C, WFC, GS, MS, BNY, STT, USB, PNC, TFC, MTB, FITB, HBAN, RF, CFG), бенчмарк — ETF XLF. Данные за 28.11.2022–27.11.2026: первые 2,5 года — обучающая выборка (In-Sample), последние 1,5 года — тестовая (Out-of-Sample). Все параметры выбраны на обучающей выборке, тестовая использована один раз.
+
+| Тестовая выборка, 28.05.2025–27.11.2026 | Стратегия, β по МНК | Стратегия, β фильтра Калмана | XLF (купить и держать) |
+|---|---|---|---|
+| Доходность | **−10,7%** | **+0,6%** | +15,5% |
+| Коэффициент Шарпа | −0,95 | 0,11 | 0,72 |
+| Максимальная просадка | −13,3% | −4,6% | −14,8% |
+| Бета к XLF | −0,07 | −0,02 | 1 |
+
+На обучающей выборке стратегия показала коэффициент Шарпа 1,52. На тестовой выборке коинтеграционные связи всех трёх пар разрушились, и стратегия с фиксированным β потеряла 10,7%. Рыночная нейтральность при этом сохранилась. Динамический β (фильтр Калмана) устранил убыток, но прибыли после издержек не дал. Подробный разбор — в разделах 6–7 работы.
+
+![Кривая капитала на тестовой выборке](reports/figures/05_equity_vs_benchmark.png)
+
+## Установка
+
+Нужен **Python 3.11 или новее** (проект разрабатывался на 3.13) и **git**. Команды ниже — для macOS и Linux; отличия для Windows указаны отдельно.
+
+**1. Скачайте репозиторий**
+
+```bash
+git clone https://github.com/PERZIVAL1967/pairs-trading-backtest.git
+cd pairs-trading-backtest
+```
+
+**2. Создайте виртуальное окружение и активируйте его**
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt   # also installs src/pairs in editable mode
+```
+
+В Windows (PowerShell) вместо второй строки: `.venv\Scripts\Activate.ps1`. После активации в начале строки терминала появится `(.venv)`. Активировать окружение нужно в каждом новом окне терминала.
+
+**3. Установите зависимости**
+
+```bash
+pip install -r requirements.txt
+```
+
+Устанавливаются numpy, pandas, scipy, statsmodels, matplotlib, yfinance, pytest, Jupyter, а также сам пакет проекта `pairs` (из папки `src/`).
+
+**4. Проверьте установку**
+
+```bash
 pytest
 ```
 
-Status: **Complete (M0–M7).** 📄 **Paper (Russian, LaTeX): [`reports/Парный_трейдинг_Толкушкин_А_М_3МЭО3.pdf`](reports/Парный_трейдинг_Толкушкин_А_М_3МЭО3.pdf)**. The source is in [`paper/main.tex`](paper/main.tex); rebuild it with `paper/build.sh` (needs `brew install tectonic`).
+Должно появиться `49 passed`. Тесты сверяют бэктест с вручную рассчитанной сделкой, проверяют отсутствие заглядывания в будущее и правильность метрик.
 
-Out-of-Sample (May 2025 → Nov 2026), frozen OLS β: **−10.7%** (Sharpe −0.95, max drawdown −13.3%) vs XLF +15.5%. All three pair relationships broke after formation. **Kalman β (bonus): +0.6%** (Sharpe 0.11, max drawdown −4.6%): the adaptive hedge removed the loss but found no profitable edge. Both stayed market-neutral (beta to XLF ≈ 0). Details: `notebooks/05_results.ipynb`, `06_kalman.ipynb`, `reports/metrics.csv`, `reports/kalman_vs_ols_oos.csv`.
+## Запуск
 
-![Out-of-Sample equity vs benchmarks](reports/figures/05_equity_vs_benchmark.png)
+**Весь расчёт одной командой** (5–10 секунд):
+
+```bash
+python run.py
+```
+
+Скрипт отбирает пары, строит сигналы, запускает бэктест на обеих выборках и печатает таблицу метрик. Таблица сохраняется в `reports/metrics.csv`, графики — в `reports/figures/`. Если результат на тестовой выборке разойдётся с сохранённым, скрипт остановится с ошибкой.
+
+**По шагам — в блокнотах Jupyter.** Каждый блокнот соответствует этапу задания и содержит пояснения:
+
+| Блокнот | Этап |
+|---|---|
+| `notebooks/01_data.ipynb` | Загрузка и проверка данных |
+| `notebooks/02_pairs.ipynb` | Поиск коинтегрированных пар |
+| `notebooks/03_signals.ipynb` | Торговые сигналы и выбор окна |
+| `notebooks/04_backtest.ipynb` | Бэктест на тестовой выборке и разбор причин убытка |
+| `notebooks/05_results.ipynb` | Метрики и три обязательных графика |
+| `notebooks/06_kalman.ipynb` | Бонус: фильтр Калмана |
+
+Откройте их командой `jupyter notebook` или в VS Code / Cursor (в правом верхнем углу выберите ядро `.venv`) и выполните «Run All».
+
+**Данные.** Цены зафиксированы в `data/raw/prices.csv`, поэтому интернет для расчёта не нужен, а результаты совпадают с приведёнными в работе. Команда `python -m pairs.data --refresh` загрузит цены заново из Yahoo Finance. Учтите, что Yahoo может пересчитать скорректированные цены задним числом, и тогда цифры изменятся.
+
+**Сборка PDF работы** (необязательно). Нужен Tectonic: `brew install tectonic` в macOS, для других систем см. [tectonic-typesetting.github.io](https://tectonic-typesetting.github.io). Затем:
+
+```bash
+paper/build.sh
+```
+
+Исходный текст работы — `paper/main.tex`.
+
+## Структура репозитория
+
+| Путь | Содержание |
+|---|---|
+| `src/pairs/data.py` | `DataLoader`: загрузка, проверка качества, разделение выборок |
+| `src/pairs/pair_finder.py` | `PairFinder`: тесты Энгла–Грейнджера и Йохансена, отбор пар |
+| `src/pairs/hedge.py` | `OLSHedge`, `KalmanHedge`: коэффициент хеджирования |
+| `src/pairs/signals.py` | `SignalGenerator`: $z$-оценка и правила входа и выхода |
+| `src/pairs/backtester.py` | `Backtester`, `CostModel`: дневной бэктест и издержки |
+| `src/pairs/metrics.py` | `RiskMetrics`: метрики доходности и риска |
+| `src/pairs/plots.py` | графики |
+| `src/pairs/pipeline.py` | связывает модули в единый расчёт |
+| `run.py` | полный расчёт одной командой |
+| `config.yaml` | все параметры стратегии |
+| `tests/` | 49 автоматических тестов |
+| `notebooks/` | пошаговые блокноты |
+| `data/raw/prices.csv` | зафиксированные цены |
+| `reports/` | работа (PDF), таблицы результатов, графики |
+| `paper/` | исходный текст работы (LaTeX) |
+| `docs/TASK.md` | постановка задачи |
+| `docs/EXPLAINER.md` | объяснение всех терминов простым языком (на английском) |
+| `docs/BRIEF.md` | план разработки и принятые решения (на английском) |
+
+Код и комментарии в нём — на английском языке.

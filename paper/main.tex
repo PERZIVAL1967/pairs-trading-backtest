@@ -43,6 +43,8 @@
 \titlespacing*{\subsection}{0pt}{1em}{0.4em}
 \usepackage[hidelinks]{hyperref}
 \usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,calc}
 
 \newcommand{\IS}{\textit{In-Sample}}
 \newcommand{\OOS}{\textit{Out-of-Sample}}
@@ -357,9 +359,66 @@ $\text{PF} = \sum \pi_i^{+} / \bigl|\sum \pi_i^{-}\bigr|$, где $\pi_i$ — ч
 убыточная сделка на \OOS\ дополнительно пересчитана вручную по исходным ценам.
 
 \paragraph{Реализация.} Python~3.13, numpy, pandas, statsmodels, scipy; готовые
-библиотеки бэктестинга не использовались. Архитектура включает классы
-\texttt{PairFinder}, \texttt{SignalGenerator}, \texttt{Backtester}, \texttt{RiskMetrics}
-и \texttt{KalmanHedge} (приложение~Б).
+библиотеки бэктестинга не использовались. Каждому этапу постановки соответствует
+отдельный класс с узким интерфейсом (рис.~\ref{fig:arch}). Классы не обращаются друг к
+другу напрямую: данные между ними передаёт модуль \texttt{pipeline}, поэтому любой этап
+можно протестировать изолированно, а оценки $\beta$ по МНК и фильтром Калмана
+взаимозаменяемы — оба класса реализуют одинаковые методы \texttt{fit()} и
+\texttt{spread()}. Перечень модулей приведён в приложении~Б.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  cls/.style={draw, rounded corners=2pt, fill=gray!7, align=center,
+              minimum width=4.3cm, minimum height=1.15cm, inner sep=3pt},
+  bonus/.style={cls, dashed, fill=white},
+  aux/.style={draw, rounded corners=2pt, fill=white, align=center,
+              minimum width=3.3cm, minimum height=1.0cm, inner sep=3pt},
+  flow/.style={-{Stealth[length=2.2mm]}, thick},
+  lab/.style={font=\scriptsize\itshape, fill=white, inner sep=1.5pt},
+]
+\newcommand{\cl}[3]{{\bfseries #1}\\[-1pt]{\scriptsize\ttfamily #2}\\[-2pt]{\scriptsize\color{gray!70!black} #3}}
+
+\node[cls]   (dl)  at (0,0)       {\cl{DataLoader}{load(), split(), benchmark()}{data.py · этап 1}};
+\node[cls]   (pf)  at (0,-2.05)   {\cl{PairFinder}{engle\_granger(), johansen(), top\_pairs()}{pair\_finder.py · этап 2}};
+\node[cls]   (ols) at (-2.75,-4.1){\cl{OLSHedge}{fit(), spread()}{hedge.py · этап 2}};
+\node[bonus] (kal) at (2.75,-4.1) {\cl{KalmanHedge}{fit(), spread()}{hedge.py · бонус}};
+\node[cls]   (sg)  at (0,-6.15)   {\cl{SignalGenerator}{zscore(), positions()}{signals.py · этап 3}};
+\node[cls]   (bt)  at (0,-8.2)    {\cl{Backtester}{run()}{backtester.py · этап 4}};
+\node[aux]   (cost) at (5.75,-8.2)  {\cl{CostModel}{\begin{tabular}{@{}c@{}}fill\_price(), commission\_on(),\\ borrow\_for\_one\_day()\end{tabular}}{backtester.py}};
+\node[cls]   (rm)  at (-2.75,-10.35){\cl{RiskMetrics}{summary(), drawdown(), var(), cvar()}{metrics.py · этап 5}};
+\node[cls]   (pl)  at (2.75,-10.35) {\cl{plots}{\begin{tabular}{@{}c@{}}equity\_vs\_benchmark(), underwater(),\\ zscore\_trades()\end{tabular}}{plots.py · этап 5}};
+\node[aux, dashed, minimum width=3.0cm] (cfg) at (5.75,0) {{\ttfamily config.yaml}\\[-1pt]{\scriptsize параметры, зафиксированные на \IS}};
+
+\draw[flow] (dl) -- node[lab]{цены \IS\ (16 акций)} (pf);
+\draw[flow] (pf.south) -- ++(0,-0.35) -| node[lab, pos=0.25]{\texttt{Pair} $\times3$} (ols.north);
+\draw[flow] (pf.south) -- ++(0,-0.35) -| (kal.north);
+\draw[flow] (ols.south) |- ++(0,-0.4) -| node[lab, pos=0.25]{спред $S_t$, $\beta$} (sg.north);
+\draw[flow, dashed] (kal.south) |- ++(0,-0.4) -| (sg.north);
+\draw[flow] (sg) -- node[lab]{позиции $q_t$} (bt);
+\draw[flow] (cost) -- node[lab, above=2pt]{издержки} (bt);
+\draw[flow] (dl.west) -| (-5.45,-8.2) -- (bt.west);
+\node[lab, rotate=90] at (-5.45,-4.6) {цены \OOS};
+\draw[flow] ($(dl.west)+(0,-0.3)$) -| (-6.05,-10.35) -- (rm.west);
+\node[lab, rotate=90] at (-6.05,-4.6) {бенчмарк XLF};
+\draw[flow] (bt.south) -- ++(0,-0.4) -| node[lab, pos=0.25]{\texttt{BacktestResult}} (rm.north);
+\draw[flow] (bt.south) -- ++(0,-0.4) -| (pl.north);
+\draw[-{Stealth[length=1.8mm]}, dotted] (cfg) -- (dl);
+
+\coordinate (lx) at (-6.25,0);
+\begin{scope}[on background layer]
+  \node[draw=gray!60, dashed, rounded corners=4pt, inner sep=9pt,
+        fit=(dl)(cfg)(cost)(rm)(pl)(lx),
+        label={[font=\scriptsize\ttfamily, anchor=south west, text=gray!50!black]north west:{run.py $\rightarrow$ pipeline.backtest(): вызывает модули по порядку}}] {};
+\end{scope}
+\end{tikzpicture}
+\caption{Архитектура программы: классы, их основные методы и данные, передаваемые между
+этапами. Сплошная рамка — классы, требуемые постановкой и базовой стратегией; пунктирная
+— бонусный \texttt{KalmanHedge}, взаимозаменяемый с \texttt{OLSHedge}. Все параметры
+читаются из \texttt{config.yaml}, где они зафиксированы до проверки на \OOS.}
+\label{fig:arch}
+\end{figure}
 
 % ================================================================ 6 results
 \section{Результаты}

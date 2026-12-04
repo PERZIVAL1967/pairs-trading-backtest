@@ -21,7 +21,7 @@ def toy():
 
 
 def test_hand_computed_trade():
-    """Every number below is worked out on paper (also in docs/EXPLAINER.md style).
+    """Every number below is worked out on paper.
 
     Capital 15,000 → shares_A = 15,000 / (100 + 1·50) = 100, shares_B = 100.
     Day 1 open:  sell 100 A at 100·(1−0.0002) = 99.98 → +9,998.00, commission 4.9990

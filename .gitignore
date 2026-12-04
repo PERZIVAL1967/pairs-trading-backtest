@@ -10,3 +10,7 @@ __pycache__/
 .obsidian/
 paper/main.pdf
 ~$*
+
+# kept locally, not published
+CLAUDE.md
+docs/EXPLAINER.md

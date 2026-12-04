@@ -1,7 +1,7 @@
 # Dev brief — Pairs Trading: statistical arbitrage backtest
 
 Assignment from К.А. Гореликов (finance). Original task text: [`TASK.md`](TASK.md).
-Brief written 2026-11-28. Status: **M0–M7 done — project complete.** Report: `reports/REPORT_RU.pdf` (+ .docx, .md source). Remaining: fill in name/group on the title page, make the repo public, send the link.
+Brief written 2026-11-28. Status: **M0–M7 done — project complete.** Deliverable: LaTeX research paper `paper/main.tex` → `reports/Парный_трейдинг_Толкушкин_А_М_3МЭО3.pdf` (MGIMO title page as in the ИАС works). Remaining: make the repo public, send the link.
 
 ---
 
@@ -326,7 +326,7 @@ Window choice — Sharpe of the quick cost-aware proxy (`signals.proxy_returns`)
 
 1. ~~Sector?~~ **US banks** (D1).
 2. ~~Solo or group?~~ **Solo** — an extra personal project offered by the teacher.
-3. Deadline and submission format — still unknown; report prepared as PDF + Word + Markdown, code and notebooks in the repo.
+3. Deadline and submission format — not specified in the task, so the work is handed in as a LaTeX research paper (PDF) plus the repo.
 4. ~~Repo visibility?~~ **Private while in progress; made public when finished, and the link is sent to the teacher.** So the README must stand on its own for an outside reader.
 
 ## Sources
